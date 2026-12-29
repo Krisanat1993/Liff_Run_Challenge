@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RUN CHALLENGE — ระบบส่งระยะ</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700;900&family=Oswald:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base:       #0a0c0f;
+      --bg-card:       #111418;
+      --bg-elevated:   #181c22;
+      --bg-input:      #1e232b;
+      --border:        #2a3040;
+      --accent:        #ff4d1c;
+      --accent-dim:    rgba(255,77,28,0.15);
+      --accent-glow:   rgba(255,77,28,0.35);
+      --accent2:       #ffb547;
+      --text-primary:  #f0f2f5;
+      --text-secondary:#8a95a3;
+      --text-muted:    #7d8a9b;
+      --success:       #22c55e;
+      --success-dim:   rgba(34,197,94,0.15);
+      --danger:        #ef4444;
+      --warn:          #f59e0b;
+      --warn-dim:      rgba(245,158,11,0.12);
+      --radius:        14px;
+      --radius-sm:     8px;
+      --shadow:        0 8px 32px rgba(0,0,0,0.6);
+      --shadow-accent: 0 4px 24px rgba(255,77,28,0.25);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Kanit', sans-serif;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding-bottom: 40px;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(255,77,28,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,77,28,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none; z-index: 0;
+    }
+    .hero { position: relative; padding: 36px 20px 28px; text-align: center; }
+    .hero::after { content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 60%; height: 1px; background: linear-gradient(90deg, transparent, var(--accent), transparent); }
+    .hero-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-dim); border: 1px solid rgba(255,77,28,0.3); border-radius: 100px; padding: 4px 14px; font-size: 11px; font-weight: 600; letter-spacing: 2px; color: var(--accent); text-transform: uppercase; margin-bottom: 14px; animation: fadeDown .5s ease both; }
+    .hero-title { font-family: 'Oswald', sans-serif; font-weight: 700; font-size: clamp(28px,7vw,42px); letter-spacing: 3px; text-transform: uppercase; line-height: 1; animation: fadeDown .5s .1s ease both; }
+    .hero-title em { color: var(--accent); font-style: normal; }
+    .hero-sub { font-size: 13px; color: var(--text-secondary); margin-top: 8px; font-weight: 300; animation: fadeDown .5s .2s ease both; }
+    .wrap { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; padding: 0 16px; }
+
+    .steps { display: flex; align-items: center; justify-content: center; margin: 20px 0 24px; animation: fadeUp .5s .3s ease both; }
+    .step-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--text-muted); transition: all .3s; }
+    .step-dot.active { border-color: var(--accent); background: var(--accent); color: #fff; box-shadow: 0 0 16px var(--accent-glow); }
+    .step-dot.done   { border-color: var(--success); background: var(--success-dim); color: var(--success); }
+    .step-line { flex: 1; height: 2px; background: var(--border); max-width: 60px; transition: background .3s; }
+    .step-line.done { background: var(--success); }
+
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px 20px; margin-bottom: 14px; box-shadow: var(--shadow); animation: fadeUp .4s ease both; }
+    .card-label { font-size: 10px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .card-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    .field { margin-bottom: 16px; }
+    .field:last-child { margin-bottom: 0; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 7px; }
+    select, input[type="text"], input[type="number"] {
+      width: 100%; background: var(--bg-input); border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text-primary);
+      font-family: 'Kanit', sans-serif; font-size: 14px; padding: 11px 14px;
+      outline: none; transition: border-color .2s, box-shadow .2s;
+      appearance: none; -webkit-appearance: none;
+    }
+    select:focus, input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+    select option { background: var(--bg-elevated); }
+    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a95a3' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+    input::placeholder { color: var(--text-muted); }
+    input:disabled, select:disabled { opacity: .5; cursor: not-allowed; }
+
+    .distance-wrap { position: relative; }
+    .distance-wrap input { padding-right: 52px; font-size: 18px; font-weight: 700; color: var(--accent2); }
+    .distance-unit { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 700; color: var(--text-muted); pointer-events: none; }
+
+    .upload-zone { border: 2px dashed var(--border); border-radius: var(--radius-sm); padding: 24px 16px; text-align: center; cursor: pointer; transition: all .2s; position: relative; }
+    .upload-zone:hover { border-color: var(--accent); background: var(--accent-dim); }
+    .upload-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    .upload-icon { font-size: 32px; margin-bottom: 8px; display: block; }
+    .upload-text { font-size: 13px; color: var(--text-secondary); }
+    .upload-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+    .compress-badge { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.25); border-radius: 100px; padding: 3px 10px; font-size: 10px; color: var(--success); font-weight: 600; }
+
+    .file-preview-box { margin-top: 14px; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); display: none; }
+    .file-preview-box.show { display: block; }
+    .file-preview-box img, .file-preview-box video { width: 100%; max-height: 200px; object-fit: cover; display: block; }
+    .file-preview-name { background: var(--bg-elevated); padding: 8px 12px; font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 8px; }
+    .file-preview-name .fn { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .size-info { color: var(--success); font-size: 11px; white-space: nowrap; }
+    .file-preview-name button { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 16px; padding: 0; flex-shrink: 0; }
+
+    /* ── DUPLICATE MODAL ── */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.8); display: flex; align-items: center; justify-content: center; z-index: 999; padding: 20px; animation: fadeIn .2s ease; }
+    .modal-overlay.hidden { display: none; }
+    .modal-box { background: var(--bg-card); border: 1px solid var(--warn); border-radius: var(--radius); padding: 24px 20px; max-width: 380px; width: 100%; box-shadow: 0 0 40px rgba(245,158,11,.25); animation: popUp .25s ease; }
+    .modal-icon  { font-size: 40px; text-align: center; margin-bottom: 12px; }
+    .modal-title { font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: 1px; color: var(--warn); text-align: center; margin-bottom: 8px; }
+    .modal-body  { font-size: 13px; color: var(--text-secondary); text-align: center; line-height: 1.7; margin-bottom: 18px; }
+    .modal-body strong { color: var(--text-primary); }
+    .dup-detail  { background: var(--warn-dim); border: 1px solid rgba(245,158,11,.2); border-radius: var(--radius-sm); padding: 10px 14px; margin: 12px 0; font-size: 12px; color: var(--accent2); text-align: left; line-height: 1.9; }
+    .dup-checking { text-align: center; padding: 8px 0; font-size: 13px; color: var(--text-muted); }
+    .modal-btns  { display: flex; gap: 10px; }
+    .btn-warn    { flex: 1; background: var(--warn); color: #000; border: none; border-radius: var(--radius-sm); font-family: 'Kanit', sans-serif; font-size: 14px; font-weight: 700; padding: 12px; cursor: pointer; transition: all .2s; }
+    .btn-warn:hover { background: #d97706; }
+    .btn-cancel-modal { flex: 1; background: var(--bg-elevated); color: var(--text-secondary); border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-family: 'Kanit', sans-serif; font-size: 14px; font-weight: 600; padding: 12px; cursor: pointer; transition: all .2s; }
+    .btn-cancel-modal:hover { border-color: var(--text-secondary); color: var(--text-primary); }
+
+    /* ── CHECKING OVERLAY (แสดงระหว่างดึง GAS) ── */
+    .check-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 998; }
+    .check-overlay.hidden { display: none; }
+    .check-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px 28px; text-align: center; }
+    .check-spinner { font-size: 32px; animation: spin .8s linear infinite; margin-bottom: 10px; }
+    .check-text { font-size: 13px; color: var(--text-secondary); }
+
+    .btn-primary { display: block; width: 100%; background: var(--accent); color: #fff; border: none; border-radius: var(--radius-sm); font-family: 'Kanit', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 1px; padding: 14px; cursor: pointer; transition: all .2s; box-shadow: var(--shadow-accent); position: relative; overflow: hidden; }
+    .btn-primary::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,.1) 0%, transparent 100%); }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 30px rgba(255,77,28,.45); }
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .btn-success { flex: 1; background: var(--success); color: #fff; border: none; border-radius: var(--radius-sm); font-family: 'Kanit', sans-serif; font-size: 15px; font-weight: 700; padding: 13px; cursor: pointer; transition: all .2s; }
+    .btn-success:hover { background: #16a34a; }
+    .btn-ghost { flex: 1; background: var(--bg-elevated); color: var(--text-secondary); border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-family: 'Kanit', sans-serif; font-size: 15px; font-weight: 600; padding: 13px; cursor: pointer; transition: all .2s; }
+    .btn-ghost:hover { border-color: var(--text-secondary); color: var(--text-primary); }
+    .btn-row { display: flex; gap: 10px; margin-top: 4px; }
+
+    .summary-list { list-style: none; }
+    .summary-item { display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--border); gap: 12px; font-size: 14px; }
+    .summary-item:last-child { border-bottom: none; }
+    .summary-key { color: var(--text-muted); font-size: 12px; white-space: nowrap; padding-top: 2px; }
+    .summary-val { color: var(--text-primary); font-weight: 600; text-align: right; word-break: break-all; }
+    .summary-val.highlight { color: var(--accent2); font-family: 'Oswald', sans-serif; font-size: 20px; }
+
+    .processing-wrap { text-align: center; padding: 28px 20px 16px; }
+    .processing-icon { font-size: 48px; display: block; margin-bottom: 16px; }
+    .processing-icon.spin-anim { animation: pulse 1.5s ease-in-out infinite; }
+    .processing-icon.done-anim { animation: successPop .5s ease both; }
+    .processing-title { font-family: 'Oswald', sans-serif; font-size: 20px; font-weight: 700; letter-spacing: 2px; margin-bottom: 6px; }
+    .processing-msg { font-size: 13px; color: var(--text-secondary); min-height: 18px; }
+
+    .progress-section { display: none; margin-top: 16px; background: var(--bg-elevated); border-radius: var(--radius-sm); padding: 14px; border: 1px solid var(--border); }
+    .progress-section.show { display: block; }
+    .progress-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+    .progress-label { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+    .progress-pct   { font-size: 14px; color: var(--accent); font-weight: 700; font-family: 'Oswald', sans-serif; transition: color .3s; }
+    .progress-pct.done { color: var(--success); }
+    .progress-track { height: 8px; background: var(--bg-input); border-radius: 100px; overflow: hidden; }
+    .progress-fill  { height: 100%; border-radius: 100px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .35s ease; width: 0; box-shadow: 0 0 8px var(--accent-glow); }
+    .progress-fill.done { background: linear-gradient(90deg, var(--success), #4ade80); box-shadow: 0 0 8px rgba(34,197,94,.4); }
+    .progress-sub   { display: flex; justify-content: space-between; margin-top: 6px; }
+    .progress-status{ font-size: 11px; color: var(--text-muted); }
+    .progress-size  { font-size: 11px; color: var(--text-muted); font-family: 'Oswald', sans-serif; }
+    .progress-warn  { margin-top: 8px; font-size: 11px; color: var(--accent2); }
+
+    .step-list { margin-top: 14px; }
+    .step-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .step-row:last-child { border-bottom: none; }
+    .step-ico { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; background: var(--bg-elevated); border: 1.5px solid var(--border); color: var(--text-muted); transition: all .3s; }
+    .step-ico.spinning { border-color: var(--accent); animation: spin .8s linear infinite; }
+    .step-ico.done-ico { background: var(--success-dim); border-color: var(--success); color: var(--success); animation: none; }
+    .step-ico.err-ico  { background: rgba(239,68,68,.1); border-color: var(--danger); color: var(--danger); animation: none; }
+    .step-txt { flex: 1; color: var(--text-secondary); }
+    .step-txt.active { color: var(--text-primary); font-weight: 600; }
+    .step-tag { font-size: 10px; padding: 2px 7px; border-radius: 100px; background: var(--accent-dim); color: var(--accent); font-weight: 700; letter-spacing: .5px; white-space: nowrap; }
+    .step-tag.green { background: var(--success-dim); color: var(--success); }
+
+    .error-box { background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3); border-radius: var(--radius-sm); padding: 14px 16px; color: #fca5a5; font-size: 13px; display: none; margin-top: 12px; }
+    .error-box.show { display: block; }
+    .hidden { display: none !important; }
+
+    @keyframes fadeDown  { from{opacity:0;transform:translateY(-12px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeUp    { from{opacity:0;transform:translateY(14px)}  to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeIn    { from{opacity:0} to{opacity:1} }
+    @keyframes popUp     { from{opacity:0;transform:scale(.9)} to{opacity:1;transform:scale(1)} }
+    @keyframes pulse     { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+    @keyframes spin      { to{transform:rotate(360deg)} }
+    @keyframes successPop{ 0%{transform:scale(.6);opacity:0} 70%{transform:scale(1.15)} 100%{transform:scale(1);opacity:1} }
+    /* ── ส่วนที่เพิ่ม ── */
+    .btn-add { width: 100%; background: transparent; border: 1.5px dashed var(--accent); color: var(--accent); border-radius: var(--radius-sm); font-family: 'Kanit', sans-serif; font-size: 14px; font-weight: 600; padding: 12px; cursor: pointer; }
+    .btn-add:disabled { opacity: .5; }
+    .add-box { margin-top: 4px; padding: 16px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    .add-msg { font-size: 13px; color: #fca5a5; min-height: 18px; margin: 4px 0 8px; }
+    .error-box { margin: 0 0 14px; }
+    select, input[type="text"], input[type="number"] { font-size: 16px; }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+    .msg-preview { margin: 16px 0 12px; padding: 14px; background: var(--bg-input); border-radius: var(--radius-sm); font-family: 'Kanit', sans-serif; font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-primary); }
+    input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+    input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--accent-dim); color: var(--accent2); font-size: 16px; font-weight: 700; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar.sm { width: 30px; height: 30px; font-size: 13px; }
+    .pick-btn, .pick-row { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; color: var(--text-primary); font-family: 'Kanit', sans-serif; font-size: 16px; cursor: pointer; }
+    .pick-btn { min-height: 60px; padding: 9px 14px; background: var(--bg-input); border: 1.5px solid var(--border); border-radius: var(--radius-sm); }
+    .pick-btn:disabled { opacity: .5; }
+    .pick-btn::after { content: '▾'; color: var(--text-secondary); }
+    .pick-name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+    .pick-name small { display: block; font-size: 12px; color: var(--text-secondary); }
+    .link-row { margin: -4px 0 14px; font-size: 13px; color: var(--text-secondary); }
+    .link-btn { background: none; border: none; color: var(--accent2); font-family: 'Kanit', sans-serif; font-size: 14px; font-weight: 600; padding: 10px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+    .sheet { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); width: 100%; max-width: 440px; max-height: 80vh; display: flex; flex-direction: column; padding: 16px; }
+    #pickModal { align-items: flex-start; }   /* ชิดบน คีย์บอร์ดมือถือไม่บังรายชื่อ */
+    .sheet-head { display: flex; gap: 10px; margin-bottom: 10px; }
+    .sheet-head button { flex: none; background: none; border: none; color: var(--text-secondary); font-family: 'Kanit', sans-serif; font-size: 15px; padding: 0 6px; cursor: pointer; }
+    .pick-list { overflow-y: auto; }
+    .pick-row { min-height: 58px; padding: 8px 6px; background: none; border: none; border-bottom: 1px solid var(--border); }
+    .pick-row.on { background: var(--accent-dim); }
+    .pick-empty { padding: 20px 6px; color: var(--text-secondary); font-size: 14px; }
+    .btn-wide { width: 100%; margin-top: 12px; }
+    #board { margin-top: 24px; }
+    .total-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 12px; }
+    .total-num { font-family: 'Oswald', 'Kanit', sans-serif; font-size: 28px; font-weight: 700; color: var(--accent2); }
+    .total-goal { font-size: 13px; color: var(--text-secondary); }
+    .rank-list { list-style: none; margin-top: 8px; }
+    .rank-row { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .rank-row:last-child { border-bottom: none; }
+    .rank-no { width: 24px; color: var(--accent); font-weight: 700; }
+    .rank-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .rank-km { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .btn-more { width: 100%; background: none; border: none; color: var(--accent2); font-family: 'Kanit', sans-serif; font-size: 14px; padding: 12px; cursor: pointer; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+
+<div class="check-overlay hidden" id="checkOverlay">
+  <div class="check-box"><div class="check-spinner">🔍</div><div class="check-text">กำลังตรวจสอบข้อมูลซ้ำ...</div></div>
+</div>
+
+<div class="modal-overlay hidden" id="dupModal">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="dupTitle">
+    <div class="modal-icon">⚠️</div>
+    <div class="modal-title" id="dupTitle">อาจเป็นข้อมูลซ้ำ</div>
+    <div class="modal-body">ชื่อนี้ส่งระยะเท่ากันไปแล้วใน 24 ชั่วโมงที่ผ่านมา
+      <div class="dup-detail" id="dupDetail"></div>ต้องการส่งอีกครั้งหรือไม่?</div>
+    <div class="modal-btns">
+      <button class="btn-cancel-modal" id="dupNo">ไม่ส่ง</button>
+      <button class="btn-warn" id="dupYes">ส่งอีกครั้ง</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay hidden" id="pickModal">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="เลือกชื่อผู้เข้าร่วม">
+    <div class="sheet-head"><input id="pickSearch" type="text" placeholder="ค้นหาชื่อหรือทีม" aria-label="ค้นหาชื่อหรือทีม" autocomplete="off"><button type="button" id="pickClose">ปิด</button></div>
+    <div class="pick-list" id="pickList"></div>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="hero-badge"><span>🏃</span> <span id="eventName">RUN CHALLENGE</span></div>
+  <div class="hero-title">ส่ง<em>ระยะ</em>วิ่ง</div>
+  <div class="hero-sub">บันทึกระยะทางสะสมประจำวัน</div>
+</div>
+
+<div class="wrap">
+  <div class="steps">
+    <div class="step-dot active" id="s1">1</div><div class="step-line" id="sl1"></div>
+    <div class="step-dot" id="s2">2</div><div class="step-line" id="sl2"></div>
+    <div class="step-dot" id="s3">3</div>
+  </div>
+
+  <div class="error-box" id="error-message" role="alert"></div>
+
+  <!-- กรอกข้อมูล -->
+  <div id="form-section">
+    <div class="card">
+      <div class="card-label">ผู้เข้าร่วม</div>
+      <div class="field">
+        <label for="pickBtn">เลือกชื่อผู้เข้าร่วม</label>
+        <button type="button" class="pick-btn" id="pickBtn" aria-haspopup="dialog" disabled>กำลังโหลด...</button>
+      </div>
+      <div class="link-row hidden" id="linkRow"><button type="button" class="link-btn" id="linkBtn"></button><span id="linkNote"></span></div>
+      <button type="button" class="btn-add" id="addToggle" disabled>＋ เพิ่มผู้เข้าร่วมใหม่</button>
+      <form class="add-box hidden" id="addBox">
+        <div class="field">
+          <label for="newName">ชื่อผู้เข้าร่วม</label>
+          <input id="newName" type="text" maxlength="80" placeholder="ยศ ชื่อ นามสกุล หรือชื่อเล่น" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="newTeam">ทีม (ถ้ามี)</label>
+          <input id="newTeam" type="text" maxlength="40" placeholder="เว้นว่างได้" list="teamList" autocomplete="off">
+          <datalist id="teamList"></datalist>
+        </div>
+        <div class="add-msg" id="addMsg" role="alert"></div>
+        <div class="btn-row">
+          <button type="button" class="btn-ghost" id="addCancel">ยกเลิก</button>
+          <button type="submit" class="btn-success" id="addSave">บันทึกชื่อ</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-label">ระยะทาง</div>
+      <div class="field">
+        <label for="distance">ระยะเดิน/วิ่งครั้งนี้</label>
+        <div class="distance-wrap">
+          <input id="distance" type="number" inputmode="decimal" placeholder="0.0" step="0.01" min="0.01" max="200">
+          <span class="distance-unit">กม.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">หลักฐานการวิ่ง</div>
+      <div class="upload-zone">
+        <input type="file" id="fileUpload" accept="image/*,video/*" aria-label="เลือกภาพหรือวิดีโอหลักฐาน">
+        <span class="upload-icon" id="uploadIcon">📷</span>
+        <div class="upload-text" id="uploadText">แตะเพื่อเลือกภาพหรือวิดีโอ</div>
+        <div class="upload-hint">ไม่เกิน 30 MB ไม่แนบก็ส่งได้</div>
+      </div>
+      <div class="file-preview-box" id="filePreviewBox">
+        <img id="imagePreview" alt="ภาพหลักฐานที่เลือก" style="display:none">
+        <video id="videoPreview" controls muted playsinline style="display:none"></video>
+        <div class="file-preview-name">
+          <span class="fn" id="previewFileName"></span><span class="size-info" id="sizeInfo"></span>
+          <button type="button" id="clearFile" aria-label="เอาไฟล์ออก">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="previewBtn" disabled>กำลังโหลดข้อมูล...</button>
+  </div>
+
+  <!-- ยืนยัน -->
+  <div id="confirm-section" class="hidden">
+    <div class="card"><div class="card-label">ยืนยันข้อมูล</div><ul class="summary-list" id="data-summary"></ul></div>
+    <div class="btn-row">
+      <button class="btn-ghost" id="editBtn">← แก้ไข</button>
+      <button class="btn-success" id="confirmBtn">✓ ยืนยันส่ง</button>
+    </div>
+  </div>
+
+  <!-- กำลังส่ง / ผลลัพธ์ -->
+  <div id="processing-section" class="hidden">
+    <div class="card">
+      <div class="processing-wrap" aria-live="polite">
+        <span class="processing-icon spin-anim" id="processingIcon">⚡</span>
+        <div class="processing-title" id="processingTitle">กำลังส่งข้อมูล</div>
+        <div class="processing-msg" id="processingMsg"></div>
+      </div>
+      <div class="step-list">
+        <div class="step-row"><div class="step-ico" id="ico-save">1</div><div class="step-txt" id="txt-save">บันทึกระยะและไฟล์</div></div>
+        <div class="step-row"><div class="step-ico" id="ico-line">2</div><div class="step-txt" id="txt-line">ส่งสรุปเข้ากลุ่ม LINE</div></div>
+      </div>
+      <div class="hidden" id="afterBox">
+        <pre class="msg-preview" id="msgPreview"></pre>
+        <div class="btn-row">
+          <button class="btn-ghost" id="copyBtn">คัดลอกข้อความ</button>
+          <button class="btn-success" id="resendBtn">ส่งเข้า LINE อีกครั้ง</button>
+        </div>
+      </div>
+      <button class="btn-ghost btn-wide hidden" id="againBtn">ส่งระยะรายการใหม่</button>
+    </div>
+  </div>
+
+  <!-- อันดับ -->
+  <div class="card hidden" id="board">
+    <div class="card-label">ระยะสะสม</div>
+    <div class="total-row"><span class="total-num" id="totalNum"></span><span class="total-goal" id="totalGoal"></span></div>
+    <div class="progress-track hidden" id="goalTrack"><div class="progress-fill" id="goalFill"></div></div>
+    <ol class="rank-list" id="rankList"></ol>
+    <button class="btn-more hidden" id="moreBtn">ดูทั้งหมด</button>
+  </div>
+</div>
+
+<script>
+// ══ ตั้งค่า 2 บรรทัดนี้ตอนติดตั้ง (ดูคู่มือ) ══
+const LIFF_ID    = "ใส่-LIFF-ID-ใหม่";
+const SCRIPT_URL = "ใส่-URL-ของ-Apps-Script";
+
+const DEMO = new URLSearchParams(location.search).has('demo');   // เปิดด้วย ?demo=1 เพื่อลองหน้าตา ไม่บันทึกจริง
+const MAX_FILE = 30 * 1024 * 1024, IMG_MAX_PX = 1600, TOP_N = 10;
+const $ = id => document.getElementById(id);
+const km = n => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+let people = [], summary = null, picked = null, entry = null, lineMessages = [], boardAll = false;
+let chosenId = '', touched = false, linkError = '', mine = null;   // mine: null = ยังไม่รู้, '' = ยังไม่ผูกชื่อ
+
+// ── ติดต่อหลังบ้าน ──
+async function api(action, data) {
+  if (DEMO) return demoApi(action, data || {});
+  const isPost = !['init', 'checkDuplicate'].includes(action);
+  // text/plain: Apps Script ไม่รองรับ preflight ของ application/json
+  const r = isPost
+    ? await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...data }) })
+    : await fetch(SCRIPT_URL + '?' + new URLSearchParams({ action, ...data }));
+  if (!r.ok) throw new Error('เชื่อมต่อระบบไม่ได้ (' + r.status + ')');
+  const j = await r.json();
+  if (j.status !== 'success') throw new Error(j.message || 'ระบบขัดข้อง');
+  return j;
+}
+
+// ── เริ่มต้น ──
+async function start() {
+  if (!DEMO && (/^ใส่/.test(LIFF_ID) || /^ใส่/.test(SCRIPT_URL))) {
+    $('pickBtn').textContent = 'ยังไม่ได้ตั้งค่า';
+    return showError('ยังไม่ได้ตั้งค่า LIFF ID และ URL ของ Apps Script ในไฟล์นี้');
+  }
+  try {
+    const [, data] = await Promise.all([DEMO ? null : liff.init({ liffId: LIFF_ID }), api('init')]);
+    people = data.participants;
+    fillPeople(readLast());
+    showBoard(data.summary);
+    $('addToggle').disabled = $('previewBtn').disabled = false;
+    $('previewBtn').textContent = 'ดูตัวอย่างก่อนส่ง →';
+    if (!people.length) toggleAdd(true);
+    findMe();
+  } catch (err) {
+    $('pickBtn').textContent = 'โหลดไม่สำเร็จ';
+    $('previewBtn').textContent = 'โหลดไม่สำเร็จ';
+    showError('โหลดข้อมูลไม่สำเร็จ ปิดแล้วเปิดลิงก์ใหม่อีกครั้ง (' + err.message + ')');
+  }
+}
+function readLast() { try { return localStorage.getItem('run_last') || ''; } catch { return ''; } }
+function saveLast(id) { try { localStorage.setItem('run_last', id); } catch { /* จำชื่อไม่ได้ก็ใช้งานต่อได้ */ } }
+
+function fillPeople(selectId) {
+  const p = people.find(x => x.id === selectId), btn = $('pickBtn');
+  chosenId = p ? p.id : '';
+  btn.replaceChildren(...(p ? nameParts(p) : [el('span', 'pick-name', people.length ? '— เลือกชื่อ —' : 'ยังไม่มีผู้เข้าร่วม กดเพิ่มด้านล่าง')]));
+  btn.disabled = !people.length;
+  showLink(p);
+  $('teamList').replaceChildren(...[...new Set(people.map(p => p.team).filter(Boolean))].map(t => new Option(t, t)));
+}
+
+// ── รูปและรายชื่อ ──
+function avatar(p, small) {
+  const box = el('span', 'avatar' + (small ? ' sm' : ''), (p.name.match(/[ก-ฮA-Za-z0-9]/) || ['?'])[0]);
+  box.setAttribute('aria-hidden', 'true');
+  if (p.photo) {
+    const i = new Image(), letter = box.textContent;
+    i.alt = ''; i.referrerPolicy = 'no-referrer';
+    i.onerror = () => { box.textContent = letter; };   // รูปหมดอายุ กลับไปใช้ตัวอักษร
+    i.src = p.photo; box.replaceChildren(i);
+  }
+  return box;
+}
+function nameParts(p) {
+  const n = el('span', 'pick-name', p.name);
+  if (p.team) n.append(el('small', '', 'ทีม ' + p.team));
+  return [avatar(p), n];
+}
+function drawList() {
+  const q = $('pickSearch').value.trim().toLowerCase();
+  const hit = people.filter(p => (p.name + ' ' + p.team).toLowerCase().includes(q));
+  $('pickList').replaceChildren(...(hit.length ? hit.map(p => {
+    const b = el('button', 'pick-row' + (p.id === chosenId ? ' on' : '')); b.type = 'button'; b.append(...nameParts(p));
+    b.onclick = () => { touched = true; fillPeople(p.id); closePick(); };
+    return b;
+  }) : [el('div', 'pick-empty', 'ไม่พบชื่อนี้ ปิดแล้วกดเพิ่มผู้เข้าร่วมใหม่')]));
+}
+function closePick() { $('pickModal').classList.add('hidden'); $('pickBtn').focus(); }
+$('pickBtn').onclick = () => { $('pickSearch').value = ''; drawList(); $('pickModal').classList.remove('hidden'); $('pickClose').focus(); };
+$('pickSearch').oninput = drawList;
+$('pickClose').onclick = closePick;
+$('pickModal').onclick = e => { if (e.target === $('pickModal')) closePick(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pickModal').classList.contains('hidden')) closePick(); });
+
+// ── ผูกรูปไลน์กับชื่อของตัวเอง ──
+const lineToken = () => DEMO ? 'demo' : liff.getAccessToken();
+async function findMe() {   // ทำเบื้องหลัง ถ้าไม่ได้ก็ใช้งานส่วนอื่นได้ปกติ
+  try {
+    const token = lineToken();
+    if (!token) return;
+    const r = await api('me', { token });
+    mine = r.mine;
+    if (r.participants) people = r.participants;
+    fillPeople(touched ? chosenId : mine || chosenId);   // ชื่อที่ผูกไว้มาก่อนชื่อที่ส่งล่าสุด กันส่งเข้าชื่อเพื่อน
+  } catch (err) { console.warn(err.message); linkError = err.message; showLink(people.find(p => p.id === chosenId)); }
+}
+function showLink(p) {
+  const own = p && p.id === mine, free = p && mine !== null && !p.linked;
+  $('linkRow').classList.toggle('hidden', !own && !free && !linkError);
+  $('linkBtn').classList.toggle('hidden', !own && !free);
+  $('linkBtn').textContent = own ? 'เลิกใช้รูปไลน์กับชื่อนี้' : 'นี่คือฉัน ใช้รูปไลน์ของฉัน';
+  $('linkNote').textContent = linkError ? 'รูปไลน์ยังใช้ไม่ได้ (' + linkError + ') แต่ส่งระยะได้ตามปกติ' : own ? '' : ' ทุกคนที่มีลิงก์จะเห็นรูปนี้';
+}
+$('linkBtn').onclick = async () => {
+  const btn = $('linkBtn'), own = chosenId === mine, name = id => people.find(p => p.id === id)?.name;
+  if (!confirm(own ? `เลิกใช้รูปไลน์กับชื่อ ${name(mine)} ใช่ไหม` : `คุณคือ ${name(chosenId)} ใช่ไหม` + (mine ? `\nรูปจะย้ายมาจากชื่อ ${name(mine)}` : ''))) return;
+  btn.disabled = true; hideError();
+  try {
+    const r = await api(own ? 'unlink' : 'link', { token: lineToken(), participantId: chosenId });
+    mine = r.mine; people = r.participants; fillPeople(chosenId);
+    summary.people.forEach(x => { const p = people.find(y => y.id === x.id); if (p) x.photo = p.photo; });
+    showBoard(summary);
+  } catch (err) { showError('ผูกรูปไม่สำเร็จ: ' + err.message); }
+  finally { btn.disabled = false; }
+};
+
+// ── เพิ่มผู้เข้าร่วม ──
+function toggleAdd(open) {
+  $('addBox').classList.toggle('hidden', !open);
+  $('addToggle').classList.toggle('hidden', open);
+  $('addMsg').textContent = '';
+  if (open) $('newName').focus(); else $('addBox').reset();
+}
+$('addToggle').onclick = () => toggleAdd(true);
+$('addCancel').onclick = () => toggleAdd(false);
+$('addBox').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('newName').value.trim();
+  if (!name) { $('addMsg').textContent = 'กรุณากรอกชื่อ'; $('newName').focus(); return; }
+  const btn = $('addSave'); btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
+  try {
+    const r = await api('addParticipant', { name, team: $('newTeam').value.trim() });
+    people = r.participants; touched = true;
+    fillPeople(r.participant.id);
+    toggleAdd(false);
+    if (r.existed) alert('มีชื่อนี้อยู่แล้ว ระบบเลือกให้แล้ว');
+  } catch (err) { $('addMsg').textContent = 'เพิ่มไม่สำเร็จ: ' + err.message; }
+  finally { btn.disabled = false; btn.textContent = 'บันทึกชื่อ'; }
+};
+
+// ── ไฟล์หลักฐาน ──
+const readUrl = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('อ่านไฟล์ไม่ได้')); r.readAsDataURL(f); });
+const mb = b => (b / 1048576).toFixed(1) + ' MB';
+
+$('fileUpload').onchange = async e => {
+  const f = e.target.files[0];
+  clearFile();
+  if (!f) return;
+  if (!/^(image|video)\//.test(f.type)) return alert('แนบได้เฉพาะภาพหรือวิดีโอ');
+  if (f.size > MAX_FILE) return alert('ไฟล์ใหญ่เกิน 30 MB');
+  const job = picked = { name: f.name, type: f.type, isVideo: f.type.startsWith('video/'), url: URL.createObjectURL(f) };
+  const view = $(job.isVideo ? 'videoPreview' : 'imagePreview');
+  view.src = job.url; view.style.display = 'block';
+  $('previewFileName').textContent = $('uploadText').textContent = f.name;
+  $('uploadIcon').textContent = job.isVideo ? '🎬' : '🖼️';
+  $('sizeInfo').textContent = mb(f.size);
+  $('filePreviewBox').classList.add('show');
+  // เตรียมไฟล์ไว้ล่วงหน้า ตอนกดยืนยันจะได้ไม่ต้องรอ
+  job.ready = (job.isVideo
+    ? Promise.all([readUrl(f), videoCover(job.url)]).then(([data, cover]) => { job.data = data; job.cover = cover; })
+    : shrinkImage(job.url).then(data => { job.data = data; job.type = 'image/jpeg'; job.name = f.name.replace(/\.[^.]+$/, '') + '.jpg';
+        if (picked === job) $('sizeInfo').textContent = `${mb(f.size)} → ${mb(data.length * .75)}`; }));
+  job.ready.catch(() => {});   // แจ้งตอนกดส่ง
+};
+function clearFile() {
+  if (picked) URL.revokeObjectURL(picked.url);
+  picked = null;
+  $('fileUpload').value = '';
+  $('filePreviewBox').classList.remove('show');
+  for (const id of ['imagePreview', 'videoPreview']) { $(id).removeAttribute('src'); $(id).style.display = 'none'; }
+  $('uploadIcon').textContent = '📷'; $('uploadText').textContent = 'แตะเพื่อเลือกภาพหรือวิดีโอ';
+}
+$('clearFile').onclick = clearFile;
+
+function draw(src, w, h) {
+  const k = Math.min(1, IMG_MAX_PX / Math.max(w, h)), c = document.createElement('canvas');
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', .78);
+}
+function shrinkImage(url) {
+  return new Promise((ok, no) => {
+    const i = new Image();
+    i.onload = () => ok(draw(i, i.naturalWidth, i.naturalHeight));
+    i.onerror = () => no(new Error('เปิดภาพนี้ไม่ได้ ลองใช้ไฟล์ JPG หรือ PNG'));
+    i.src = url;
+  });
+}
+function videoCover(url) {   // ทำภาพปกไม่ได้ก็ยังส่งวิดีโอเป็นลิงก์ได้
+  return new Promise(ok => {
+    const v = document.createElement('video'), stop = setTimeout(() => ok(null), 8000);
+    const end = x => { clearTimeout(stop); ok(x); };
+    v.muted = v.playsInline = true; v.preload = 'auto';
+    v.onloadeddata = () => { v.currentTime = Math.min(1, (v.duration || 0) / 2); };
+    v.onseeked = () => { try { end(draw(v, v.videoWidth, v.videoHeight)); } catch { end(null); } };
+    v.onerror = () => end(null);
+    v.src = url; v.load();
+  });
+}
+
+// ── ดูตัวอย่าง ──
+$('previewBtn').onclick = () => {
+  hideError();
+  const who = people.find(p => p.id === chosenId);
+  const distance = Math.round(parseFloat($('distance').value) * 100) / 100;
+  if (!who) return showError('กรุณาเลือกชื่อผู้เข้าร่วม หรือกดเพิ่มชื่อใหม่');
+  if (!(distance > 0 && distance <= 200)) return showError('กรุณากรอกระยะทางมากกว่า 0 และไม่เกิน 200 กม.');
+  // รหัสเดิมตลอดรายการนี้ ถ้าเน็ตหลุดแล้วกดส่งใหม่จะไม่ถูกบันทึกซ้ำ
+  if (!entry || entry.who.id !== who.id || entry.distance !== distance) entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), who, distance, checked: false };
+  const rows = [['ผู้เข้าร่วม', who.name], ...(who.team ? [['ทีม', who.team]] : []),
+    ['ระยะทาง', km(distance) + ' กม.', 'highlight'], ['ไฟล์แนบ', picked ? picked.name : 'ไม่ได้แนบ']];
+  $('data-summary').replaceChildren(...rows.map(([k, v, c]) => {
+    const li = el('li', 'summary-item'); li.append(el('span', 'summary-key', k), el('span', 'summary-val ' + (c || ''), v)); return li;
+  }));
+  show('confirm-section', 2);
+};
+$('editBtn').onclick = () => { hideError(); show('form-section', 1); };
+
+// ── ส่ง ──
+$('confirmBtn').onclick = async () => {
+  const btn = $('confirmBtn'); btn.disabled = true; hideError();
+  try {
+    if (!entry.checked) {
+      $('checkOverlay').classList.remove('hidden');
+      const { duplicate } = await api('checkDuplicate', { participantId: entry.who.id, distance: entry.distance })
+        .catch(() => ({ duplicate: null }))   // ตรวจซ้ำไม่ได้ ไม่ขวางการส่ง
+        .finally(() => $('checkOverlay').classList.add('hidden'));
+      if (duplicate && !await askDuplicate(duplicate)) return;
+      entry.checked = true;
+    }
+    await submit();
+  } finally { btn.disabled = false; }
+};
+function askDuplicate(d) {
+  const t = new Date(d.time).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'short' });
+  $('dupDetail').textContent = `${d.name} · ${km(d.distance)} กม. · ${t}`;
+  $('dupModal').classList.remove('hidden'); $('dupNo').focus();
+  return new Promise(ok => {
+    const end = v => { $('dupModal').classList.add('hidden'); ok(v); };
+    $('dupYes').onclick = () => end(true); $('dupNo').onclick = () => end(false);
+  });
+}
+
+async function submit() {
+  show('processing-section', 3);
+  $('afterBox').classList.add('hidden'); $('againBtn').classList.add('hidden');
+  state('save', 'spin'); state('line', '');
+  status('⚡', 'กำลังส่งข้อมูล', 'อย่าเพิ่งปิดหน้านี้ ไฟล์ใหญ่อาจใช้เวลาสักครู่');
+  let r;
+  try {
+    const f = picked;
+    try { if (f) await f.ready; }
+    catch (err) { show('form-section', 1); return showError(err.message + ' หรือเอาไฟล์ออกแล้วส่งโดยไม่แนบ'); }
+    const raw = u => u.slice(u.indexOf(',') + 1);
+    r = await api('submit', { id: entry.id, participantId: entry.who.id, distance: entry.distance,
+      file: f && { name: f.name, type: f.type, data: raw(f.data) },
+      thumb: f && f.cover ? { name: 'cover.jpg', type: 'image/jpeg', data: raw(f.cover) } : null });
+  } catch (err) {
+    show('confirm-section', 2);
+    return showError('ส่งไม่สำเร็จ: ' + err.message + ' กดยืนยันส่งอีกครั้งได้ ระบบไม่บันทึกซ้ำ');
+  }
+  state('save', 'done');
+  saveLast(entry.who.id);
+  showBoard(r.summary);
+  lineMessages = buildMessages(r);
+  await sendLine();
+}
+
+// บันทึกแล้วแน่นอนเมื่อมาถึงตรงนี้ ถ้าส่ง LINE ไม่ได้ ให้ส่งใหม่เฉพาะข้อความ
+async function sendLine() {
+  state('line', 'spin'); $('resendBtn').disabled = true;
+  let ok = false;
+  try {
+    if (!DEMO && liff.isInClient()) { await liff.sendMessages(lineMessages); ok = true; }
+  } catch (err) { console.error(err); }
+  $('resendBtn').disabled = false;
+  $('againBtn').classList.remove('hidden');
+  if (ok) {
+    state('line', 'done'); $('afterBox').classList.add('hidden');
+    status('🎉', 'สำเร็จ', 'บันทึกและส่งเข้ากลุ่มแล้ว');
+    setTimeout(() => liff.closeWindow(), 2000);
+  } else {
+    state('line', 'error');
+    status('✅', 'บันทึกแล้ว', DEMO ? 'โหมดตัวอย่าง ข้อความที่จะส่งเข้ากลุ่มเป็นแบบนี้' : 'แต่ยังส่งเข้ากลุ่มไม่ได้ ให้เปิดลิงก์จากในกลุ่ม LINE หรือคัดลอกข้อความไปวางเอง');
+    $('msgPreview').textContent = lineMessages[0].text;
+    $('afterBox').classList.remove('hidden');
+  }
+}
+$('resendBtn').onclick = sendLine;
+$('copyBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText(lineMessages[0].text); $('copyBtn').textContent = 'คัดลอกแล้ว ✓'; }
+  catch { getSelection().selectAllChildren($('msgPreview')); $('copyBtn').textContent = 'กดค้างที่ข้อความเพื่อคัดลอก'; }
+};
+$('againBtn').onclick = () => {
+  $('distance').value = ''; clearFile(); entry = null; $('copyBtn').textContent = 'คัดลอกข้อความ';
+  show('form-section', 1);
+};
+
+// ── ข้อความเข้ากลุ่ม ──
+function buildMessages(r) {
+  const s = r.summary, me = r.me, L = [];
+  L.push('🏃🏻‍♂️🏃🏻‍♀️ สะสมระยะเดิน/วิ่ง', '', `👤 ${me.name}`);
+  if (me.team) L.push(`🔴 ทีม ${me.team}`);
+  L.push(`📏 ครั้งนี้ ${km(entry.distance)} กม.`, `📈 สะสม ${km(me.distance)} กม. (${me.times} ครั้ง) อันดับ ${me.rank}`, '');
+  L.push(`🏆 สรุปผล ${s.event}`);
+  if (s.goal) L.push(`🎯 เป้าหมาย ${km(s.goal)} กม.`);
+  L.push(`📊 ระยะรวม ${km(s.total)} กม.` + (s.goal ? ` (${(s.total / s.goal * 100).toFixed(1)}%)` : ''), '');
+  if (s.teams.length) { s.teams.slice(0, TOP_N).forEach(t => L.push(`🔻 อันดับ ${t.rank} ทีม ${t.name} ${km(t.distance)} กม.`)); L.push(''); }
+  s.people.slice(0, TOP_N).forEach(p => L.push(`${['🥇', '🥈', '🥉'][p.rank - 1] || p.rank + '.'} ${p.name} ${km(p.distance)} กม.`));
+  if (s.people.length > TOP_N) L.push(`และอีก ${s.people.length - TOP_N} คน`);
+  const isVideo = picked && picked.isVideo, asLink = r.fileUrl && isVideo && (!r.thumbUrl || picked.type !== 'video/mp4');   // LINE เล่นได้เฉพาะ MP4
+  if (asLink) L.push('', `📎 วิดีโอ ${r.fileUrl}`);
+  L.push('', `‼️ ลิงก์ส่งระยะ https://liff.line.me/${DEMO ? 'ตัวอย่าง' : LIFF_ID}`);
+  const small = u => u.replace('=w1600', '=w800');   // LINE จำกัดภาพตัวอย่าง 1 MB
+  const out = [{ type: 'text', text: L.join('\n').slice(0, 5000) }];
+  if (r.fileUrl && !asLink) out.push(isVideo
+    ? { type: 'video', originalContentUrl: r.fileUrl, previewImageUrl: small(r.thumbUrl) }
+    : { type: 'image', originalContentUrl: r.fileUrl, previewImageUrl: small(r.fileUrl) });
+  return out;
+}
+
+// ── กระดานอันดับ ──
+function showBoard(s) {
+  summary = s;
+  $('eventName').textContent = s.event;
+  $('board').classList.toggle('hidden', !s.people.length);
+  $('totalNum').textContent = km(s.total) + ' กม.';
+  $('totalGoal').textContent = s.goal ? `จากเป้าหมาย ${km(s.goal)} กม.` : `จาก ${s.people.length} คน`;
+  $('goalTrack').classList.toggle('hidden', !s.goal);
+  if (s.goal) $('goalFill').style.width = Math.min(100, s.total / s.goal * 100) + '%';
+  $('rankList').replaceChildren(...s.people.slice(0, boardAll ? undefined : 5).map(p => {
+    const li = el('li', 'rank-row'); li.append(el('span', 'rank-no', p.rank), avatar(p, true), el('span', 'rank-name', p.name), el('span', 'rank-km', km(p.distance))); return li;
+  }));
+  $('moreBtn').classList.toggle('hidden', s.people.length <= 5 || boardAll);
+}
+$('moreBtn').onclick = () => { boardAll = true; showBoard(summary); };
+
+// ── ตัวช่วยหน้าจอ ──
+function el(tag, cls, text) { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; }
+function show(id, step) {
+  for (const s of ['form-section', 'confirm-section', 'processing-section']) $(s).classList.toggle('hidden', s !== id);
+  for (let i = 1; i <= 3; i++) {
+    $('s' + i).className = 'step-dot' + (i < step ? ' done' : i === step ? ' active' : '');
+    $('s' + i).textContent = i < step ? '✓' : i;
+    if (i < 3) $('sl' + i).classList.toggle('done', i < step);
+  }
+  scrollTo({ top: 0 });
+}
+function state(id, s) {
+  $('ico-' + id).className = 'step-ico' + ({ spin: ' spinning', done: ' done-ico', error: ' err-ico' }[s] || '');
+  $('ico-' + id).textContent = { spin: '↻', done: '✓', error: '✕' }[s] || (id === 'save' ? 1 : 2);
+  $('txt-' + id).className = 'step-txt' + (s === 'spin' ? ' active' : '');
+}
+function status(icon, title, msg) {
+  $('processingIcon').textContent = icon;
+  $('processingIcon').className = 'processing-icon ' + (icon === '⚡' ? 'spin-anim' : 'done-anim');
+  $('processingTitle').textContent = title; $('processingMsg').textContent = msg;
+}
+function showError(m) { $('error-message').textContent = m; $('error-message').classList.add('show'); scrollTo({ top: 0 }); }
+function hideError() { $('error-message').classList.remove('show'); }
+
+// ── โหมดตัวอย่าง (?demo=1) ข้อมูลสมมติ อยู่ในหน้านี้เท่านั้น ──
+const demo = { runs: [['d1', 12.5], ['d2', 9.2], ['d1', 5], ['d3', 7.4]],
+  people: [{ id: 'd1', name: 'ตัวอย่าง หนึ่ง', team: 'แดง' }, { id: 'd2', name: 'ตัวอย่าง สอง', team: 'น้ำเงิน' }, { id: 'd3', name: 'ตัวอย่าง สาม', team: 'แดง' }] };
+async function demoApi(action, d) {
+  await new Promise(r => setTimeout(r, 300));
+  const rank = l => l.sort((a, b) => b.distance - a.distance).map((x, i) => ({ ...x, rank: i + 1 }));
+  const sum = () => {
+    const ps = demo.people.map(p => { const mine = demo.runs.filter(r => r[0] === p.id); return { ...p, times: mine.length, distance: mine.reduce((s, r) => s + r[1], 0) }; }).filter(p => p.times);
+    const ts = [...new Set(ps.map(p => p.team).filter(Boolean))].map(name => ({ name, distance: ps.filter(p => p.team === name).reduce((s, p) => s + p.distance, 0) }));
+    return { event: 'Run Challenge', goal: 100, total: ps.reduce((s, p) => s + p.distance, 0), people: rank(ps), teams: rank(ts) };
+  };
+  if (action === 'addParticipant') { const p = { id: 'd' + (demo.people.length + 1), name: d.name, team: d.team }; demo.people.push(p); return { participant: p, existed: false, participants: demo.people }; }
+  const ME = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%2306c755'/%3E%3Ccircle cx='20' cy='15' r='7' fill='white'/%3E%3Cellipse cx='20' cy='35' rx='13' ry='11' fill='white'/%3E%3C/svg%3E";
+  if (action === 'me') return { mine: '' };
+  if (action === 'link' || action === 'unlink') {
+    demo.people.forEach(p => { p.photo = action === 'link' && p.id === d.participantId ? ME : ''; p.linked = !!p.photo; });
+    return { mine: action === 'link' ? d.participantId : '', participants: demo.people };
+  }
+  if (action === 'checkDuplicate') return { duplicate: null };
+  if (action === 'submit') { demo.runs.push([d.participantId, d.distance]); const s = sum(); return { fileUrl: '', thumbUrl: '', me: s.people.find(p => p.id === d.participantId), summary: s }; }
+  return { participants: demo.people, summary: sum() };
+}
+
+start();
+</script>
+</body>
+</html>
